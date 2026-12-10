@@ -220,14 +220,14 @@ function showResult() {
     } else if (mood === "Frustration😔") {
         if (gender==="male"){
         suggestion = "Forget past live at present with fixing your mistakes 😎";
-        bg = "https://images.unsplash.com/photo-1472214103451-9374bd1c798e?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Nnx8bmF0dXJlfGVufDB8MHwwfHx8MA%3D%3D";
+        bg = "https://images.unsplash.com/photo-1472214103451-9374bd1c798e";
         let sound = document.getElementById("slidefr");
         sound.currentTime = 0; // restart sound
         sound.play();
         sound.volume = 0.5;} // 50%
         else{
         suggestion = "Forget past live at present with fixing your mistakes";
-        bg = "https://images.unsplash.com/photo-1472214103451-9374bd1c798e?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Nnx8bmF0dXJlfGVufDB8MHwwfHx8MA%3D%3D";
+        bg = "https://images.unsplash.com/photo-1472214103451-9374bd1c798e";
         let sound = document.getElementById("slidefr");
         sound.currentTime = 0; // restart sound
         sound.play();
@@ -235,14 +235,14 @@ function showResult() {
     } else if (mood === "Thinking🤔") {
         if (gender==="male"){
         suggestion = "Think about new things not past 🙄";
-        bg = "https://plus.unsplash.com/premium_photo-1719943510748-4b4354fbcf56?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8NXx8bmF0dXJlfGVufDB8MHwwfHx8MA%3D%3D";
+        bg = "https://plus.unsplash.com/premium_photo-1719943510748-4b4354fbcf56";
         let sound = document.getElementById("slideth");
         sound.currentTime = 0; // restart sound
         sound.play();
         sound.volume = 0.5;} // 50%
         else{
         suggestion = "Think about new things not others";
-        bg = "https://plus.unsplash.com/premium_photo-1719943510748-4b4354fbcf56?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8NXx8bmF0dXJlfGVufDB8MHwwfHx8MA%3D%3D";
+        bg = "https://plus.unsplash.com/premium_photo-1719943510748-4b4354fbcf56";
         let sound = document.getElementById("slideth");
         sound.currentTime = 0; // restart sound
         sound.play();
@@ -250,14 +250,14 @@ function showResult() {
     } else if (mood === "Normal🙂") {
         if (gender==="male"){
         suggestion = "Do what your brain says 😏";
-        bg = "https://images.unsplash.com/photo-1426604966848-d7adac402bff?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8N3x8bmF0dXJlfGVufDB8MHwwfHx8MA%3D%3D";
+        bg = "https://images.unsplash.com/photo-1426604966848-d7adac402bff";
         let sound = document.getElementById("slideno");
         sound.currentTime = 0; // restart sound
         sound.play();
         sound.volume = 0.5;} // 50%
         else {
         suggestion = "Do what your brain says";
-        bg = "https://images.unsplash.com/photo-1426604966848-d7adac402bff?w=600&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8N3x8bmF0dXJlfGVufDB8MHwwfHx8MA%3D%3D";
+        bg = "https://images.unsplash.com/photo-1426604966848-d7adac402bff";
         let sound = document.getElementById("slideno");
         sound.currentTime = 0; // restart sound
         sound.play();

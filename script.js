@@ -219,15 +219,15 @@ function showResult() {
         sound.volume = 0.5; }// 50%
     } else if (mood === "Frustration😔") {
         if (gender==="male"){
-        suggestion = "Forget past live at present with fixing your mistakes 😎";
-        bg = "https://images.unsplash.com/photo-1472214103451-9374bd1c798e";
+        suggestion = "Forget past, live at present with fixing your mistakes 😎";
+        bg = "https://wallpaperaccess.com/full/2859272.jpg";
         let sound = document.getElementById("slidefr");
         sound.currentTime = 0; // restart sound
         sound.play();
         sound.volume = 0.5;} // 50%
         else{
-        suggestion = "Forget past live at present with fixing your mistakes";
-        bg = "https://images.unsplash.com/photo-1472214103451-9374bd1c798e";
+        suggestion = "Forget past, live at present with fixing your mistakes";
+        bg = "https://wallpaperaccess.com/full/2859272.jpg";
         let sound = document.getElementById("slidefr");
         sound.currentTime = 0; // restart sound
         sound.play();

@@ -312,7 +312,7 @@ function showResult() {
     if (type === "student") {
         suggestion += "\n\tAlso focus on your studies 📚";
     } else {
-        suggestion += "\n\tFocus on your work " + jobs ;
+        suggestion += "\n\tAlso focus on your work " + jobs ;
     }
 
     if (gender === "male") {

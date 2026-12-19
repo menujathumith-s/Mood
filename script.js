@@ -182,7 +182,7 @@ function showResult() {
         else{
         suggestion = "Listen to the music and create a dance";
         bg = "https://images.unsplash.com/photo-1586500036706-41963de24d8b";
-        let sound = document.getElementById("slideha");
+        let sound = document.getElementById("slidehaw");
         sound.currentTime = 0; // restart sound
         sound.play();
         sound.volume = 0.5;}
@@ -198,7 +198,7 @@ function showResult() {
         else {
         suggestion = "Get comfort from close friends or someone u trust 🙏";
         bg = "https://images.unsplash.com/photo-1635777201262-dc3ee94989fe";
-        let sound = document.getElementById("slidesa");
+        let sound = document.getElementById("slidesaw");
         sound.currentTime = 0; // restart sound
         sound.play();
         sound.volume = 0.5;} // 50%
@@ -213,7 +213,7 @@ function showResult() {
         else{
         suggestion = "Get time to cool down and control yourself 😌";
         bg = "https://images.unsplash.com/photo-1767844075709-457613db5747";
-        let sound = document.getElementById("slidean");
+        let sound = document.getElementById("slideanw");
         sound.currentTime = 0; // restart sound
         sound.play();
         sound.volume = 0.5; }// 50%
@@ -228,7 +228,7 @@ function showResult() {
         else{
         suggestion = "Forget past, live at present with fixing your mistakes";
         bg = "https://wallpaperaccess.com/full/2859272.jpg";
-        let sound = document.getElementById("slidefr");
+        let sound = document.getElementById("slidefrw");
         sound.currentTime = 0; // restart sound
         sound.play();
         sound.volume = 0.5;} // 50%
@@ -243,7 +243,7 @@ function showResult() {
         else{
         suggestion = "Think about new things not others 🧐";
         bg = "https://plus.unsplash.com/premium_photo-1719943510748-4b4354fbcf56";
-        let sound = document.getElementById("slideth");
+        let sound = document.getElementById("slidethw");
         sound.currentTime = 0; // restart sound
         sound.play();
         sound.volume = 0.5;} // 50%
@@ -258,7 +258,7 @@ function showResult() {
         else {
         suggestion = "Do what your brain says 🙂";
         bg = "https://images.unsplash.com/photo-1426604966848-d7adac402bff";
-        let sound = document.getElementById("slideno");
+        let sound = document.getElementById("slidenow");
         sound.currentTime = 0; // restart sound
         sound.play();
         sound.volume = 0.5;} // 50%
@@ -273,7 +273,7 @@ function showResult() {
         else{
         suggestion = "Take rest and recharge 😴";
         bg = "https://images.unsplash.com/photo-1519681393784-d120267933ba";
-        let sound = document.getElementById("slideti");
+        let sound = document.getElementById("slidetiw");
         sound.currentTime = 0; // restart sound
         sound.play();
         sound.volume = 0.5;} // 50%

@@ -241,7 +241,7 @@ function showResult() {
         sound.play();
         sound.volume = 0.5;} // 50%
         else{
-        suggestion = "Think about new things not others";
+        suggestion = "Think about new things not others 🧐";
         bg = "https://plus.unsplash.com/premium_photo-1719943510748-4b4354fbcf56";
         let sound = document.getElementById("slideth");
         sound.currentTime = 0; // restart sound
@@ -256,7 +256,7 @@ function showResult() {
         sound.play();
         sound.volume = 0.5;} // 50%
         else {
-        suggestion = "Do what your brain says";
+        suggestion = "Do what your brain says 🙂";
         bg = "https://images.unsplash.com/photo-1426604966848-d7adac402bff";
         let sound = document.getElementById("slideno");
         sound.currentTime = 0; // restart sound

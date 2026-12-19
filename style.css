@@ -1888,3 +1888,62 @@ input[type="radio"]:focus-visible {
     outline: 2px solid rgba(0, 217, 255, 0.85);
     outline-offset: 4px;
 }
+
+
+/* =========================================================
+   MOOD DROPDOWN â€” SAME WRAPPER ARROW AS OCCUPATION
+   The arrow is drawn on the Mood card, not inside the select.
+   This intentionally leaves the Mood card/list layout unchanged.
+========================================================= */
+
+/* Hide the browser's built-in select arrow. */
+#slide2 select#mood,
+select#mood {
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    -moz-appearance: none !important;
+
+    cursor: pointer;
+    padding-right: 40px !important;
+    background-image: none !important;
+}
+
+#slide2 select#mood::-ms-expand,
+select#mood::-ms-expand {
+    display: none;
+}
+
+/* Draw the same small white V on the bottom-right of the Mood card,
+   matching .job::after used by the Occupation card. */
+#slide2 .moo > div:has(select#mood)::after,
+.moo > div:has(select#mood)::after {
+    content: "";
+
+    position: absolute;
+    right: 17px;
+    bottom: 17px;
+
+    width: 8px;
+    height: 8px;
+
+    border-right: 2px solid rgba(255, 255, 255, 0.75);
+    border-bottom: 2px solid rgba(255, 255, 255, 0.75);
+
+    transform: rotate(45deg);
+    transform-origin: center;
+
+    pointer-events: none;
+
+    transition:
+        transform 0.3s ease,
+        border-color 0.3s ease,
+        filter 0.3s ease;
+}
+
+/* Same pink upward chevron/glow when the Mood select is focused. */
+#slide2 .moo > div:has(select#mood):focus-within::after,
+.moo > div:has(select#mood):focus-within::after {
+    transform: rotate(225deg);
+    border-color: var(--pink);
+    filter: drop-shadow(0 0 4px rgba(255, 77, 145, 0.7));
+}

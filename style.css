@@ -1916,14 +1916,12 @@ select#mood::-ms-expand {
     display: none;
 }
 
-/* The Mood card was shorter than the Occupation card, so its bottom
-   arrow appeared beside the select. Give this card matching lower space
-   while keeping the label and select in their original positions. */
+/* Keep the Mood card compact and short. */
 #slide2 .moo > div:has(select#mood),
 .moo > div:has(select#mood) {
-    /* Make the Mood card much taller while keeping its contents at the top. */
-    min-height: 300px !important;
-    padding-bottom: 110px !important;
+    min-height: 115px !important;
+    height: auto !important;
+    padding: 14px 20px !important;
 }
 
 /* Draw the same small white V on the bottom-right of the Mood card,

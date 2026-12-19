@@ -257,7 +257,7 @@ function showResult() {
         sound.volume = 0.5;} // 50%
         else {
         suggestion = "Do what your brain says 🙂";
-        bg = "https://images.unsplash.com/photo-1426604966848-d7adac402bff";
+        bg = "https://images.unsplash.com/photo-1790939103749-dcae199a247d;
         let sound = document.getElementById("slidenow");
         sound.currentTime = 0; // restart sound
         sound.play();

@@ -528,161 +528,8 @@ body {
         0 12px 32px rgba(30, 220, 110, 0.12);
 }
 
-/* =========================================================
-   PREMIUM NEON RADIO BUTTONS
-========================================================= */
-
-/* Keep each radio option aligned neatly */
-.moo > div:has(input[type="radio"]) {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-    min-height: 60px;
-    cursor: pointer;
-    transition: all 0.3s ease;
-}
-
-/* Unselected radio â€” glossy glass circle */
-.moo input[type="radio"] {
-    appearance: none;
-    -webkit-appearance: none;
-
-    width: 26px;
-    height: 26px;
-    min-width: 26px;
-    min-height: 26px;
-
-    margin: 0;
-    padding: 0;
-    flex: 0 0 26px;
-
-    border: 2px solid rgba(225, 240, 255, 0.62);
-    border-radius: 50%;
-
-    background:
-        radial-gradient(
-            circle at 32% 28%,
-            rgba(255, 255, 255, 0.22),
-            transparent 48%
-        ),
-        linear-gradient(
-            145deg,
-            rgba(255, 255, 255, 0.13),
-            rgba(255, 255, 255, 0.025)
-        );
-
-    box-shadow:
-        inset 0 1px 3px rgba(255, 255, 255, 0.18),
-        inset 0 -2px 4px rgba(0, 0, 0, 0.28),
-        0 2px 8px rgba(0, 0, 0, 0.25);
-
-    cursor: pointer;
-    vertical-align: middle;
-
-    transition:
-        transform 0.25s ease,
-        border-color 0.25s ease,
-        background 0.25s ease,
-        box-shadow 0.25s ease;
-}
-
-/* Hover â€” soft cyan halo */
-.moo input[type="radio"]:hover {
-    transform: scale(1.10);
-    border-color: var(--cyan);
-
-    box-shadow:
-        0 0 0 4px rgba(0, 217, 255, 0.09),
-        0 0 10px rgba(0, 217, 255, 0.48),
-        0 0 19px rgba(145, 77, 255, 0.22),
-        inset 0 1px 3px rgba(255, 255, 255, 0.22);
-}
-
-/* Selected radio â€” bright center with a multicolor neon ring */
-.moo input[type="radio"]:checked {
-    border: 1px solid rgba(255, 255, 255, 0.88);
-
-    background:
-        radial-gradient(
-            circle,
-            #ffffff 0 3px,
-            #dffff5 3.5px 5px,
-            transparent 5.5px
-        ),
-        radial-gradient(
-            circle,
-            rgba(8, 22, 35, 0.98) 0 57%,
-            transparent 60%
-        ),
-        conic-gradient(
-            from 35deg,
-            #55f6ae,
-            #00ddff,
-            #8870ff,
-            #ff68b5,
-            #55f6ae
-        );
-
-    box-shadow:
-        0 0 0 3px rgba(0, 217, 255, 0.10),
-        0 0 10px 2px rgba(0, 217, 255, 0.48),
-        0 0 20px rgba(145, 77, 255, 0.38),
-        0 0 30px rgba(56, 230, 123, 0.20);
-
-    animation: radioGlowPulse 2.4s ease-in-out infinite;
-}
-
-/* Gentle breathing glow while selected */
-@keyframes radioGlowPulse {
-    0%,
-    100% {
-        box-shadow:
-            0 0 0 3px rgba(0, 217, 255, 0.09),
-            0 0 9px 2px rgba(0, 217, 255, 0.42),
-            0 0 18px rgba(145, 77, 255, 0.30),
-            0 0 26px rgba(56, 230, 123, 0.16);
-    }
-
-    50% {
-        box-shadow:
-            0 0 0 5px rgba(0, 217, 255, 0.15),
-            0 0 15px 4px rgba(0, 217, 255, 0.62),
-            0 0 27px rgba(145, 77, 255, 0.42),
-            0 0 36px rgba(56, 230, 123, 0.24);
-    }
-}
-
-/* Selected option card â€” coordinated subtle neon highlight */
-.moo > div:has(input[type="radio"]:checked) {
-    background:
-        linear-gradient(
-            135deg,
-            rgba(56, 230, 123, 0.18),
-            rgba(0, 217, 255, 0.12),
-            rgba(145, 77, 255, 0.10)
-        );
-
-    border-color: rgba(0, 217, 255, 0.62);
-
-    box-shadow:
-        0 0 15px rgba(0, 217, 255, 0.13),
-        0 0 27px rgba(145, 77, 255, 0.10),
-        inset 0 0 15px rgba(56, 230, 123, 0.05);
-
-    transform: translateY(-3px);
-}
-
-/* Keyboard accessibility */
-.moo input[type="radio"]:focus-visible {
-    outline: 2px solid var(--cyan);
-    outline-offset: 4px;
-}
-
-/* Radio option labels */
-.moo > div label {
-    margin: 0;
-    cursor: pointer;
+input[type="radio"] {
+    margin-right: 85px;
 }
 
 /* =========================================================
@@ -1917,4 +1764,119 @@ button:active {
     
 
     z-index: 1001;
+}
+
+/* =========================================================
+   RADIO BUTTON ICON ONLY
+   Keeps the original option list and card layout unchanged.
+   Overrides the general input styles so radios do not stretch
+   into the long oval focus shape.
+========================================================= */
+
+input[type="radio"] {
+    appearance: none;
+    -webkit-appearance: none;
+
+    width: 22px;
+    height: 22px;
+    min-width: 22px;
+    min-height: 22px;
+    max-width: 22px;
+    max-height: 22px;
+
+    /* Keep the original spacing from your stylesheet. */
+    margin-right: 85px;
+    padding: 0;
+
+    display: inline-block;
+    vertical-align: middle;
+    flex: 0 0 22px;
+
+    border: 2px solid rgba(225, 235, 255, 0.72);
+    border-radius: 50%;
+
+    background:
+        radial-gradient(
+            circle at 32% 28%,
+            rgba(255, 255, 255, 0.22),
+            transparent 48%
+        ),
+        linear-gradient(
+            145deg,
+            rgba(255, 255, 255, 0.13),
+            rgba(255, 255, 255, 0.025)
+        );
+
+    outline: none;
+    box-shadow:
+        inset 0 1px 3px rgba(255, 255, 255, 0.18),
+        0 2px 7px rgba(0,  0, 0, 0.25);
+
+    cursor: pointer;
+
+    transition:
+        border-color 0.25s ease,
+        background 0.25s ease,
+        box-shadow 0.25s ease,
+        transform 0.25s ease;
+}
+
+/* Hover: a small circular cyan glow, never a stretched oval. */
+input[type="radio"]:hover {
+    border-color: #00d9ff;
+    transform: scale(1.08);
+
+    box-shadow:
+        0 0 0 3px rgba(0, 217, 255, 0.10),
+        0 0 10px rgba(0, 217, 255, 0.48),
+        inset 0 1px 3px rgba(255, 255, 255, 0.20);
+}
+
+/* Selected: crisp white centre with a blue-violet neon ring. */
+input[type="radio"]:checked {
+    border: 2px solid transparent;
+
+    background:
+        radial-gradient(
+            circle,
+            #ffffff 0 3px,
+            rgba(225, 250, 255, 0.95) 3.5px,
+            transparent 4.5px
+        ),
+        linear-gradient(#101426, #101426) padding-box,
+        conic-gradient(
+            from 35deg,
+            #00e5ff,
+            #477bff,
+            #a56bff,
+            #ff65ba,
+            #00e5ff
+        ) border-box;
+
+    box-shadow:
+        0 0 0 3px rgba(0, 217, 255, 0.12),
+        0 0 10px rgba(0, 217, 255, 0.62),
+        0 0 18px rgba(119, 91, 255, 0.38);
+}
+
+/* Remove the generic input focus lift and rectangular/oval glow. */
+input[type="radio"]:focus {
+    outline: none;
+    transform: none;
+    background-color: transparent;
+    box-shadow: none;
+}
+
+/* Keep the selected radio's circular glow when it has focus. */
+input[type="radio"]:checked:focus {
+    box-shadow:
+        0 0 0 3px rgba(0, 217, 255, 0.12),
+        0 0 10px rgba(0, 217, 255, 0.62),
+        0 0 18px rgba(119, 91, 255, 0.38);
+}
+
+/* A circular keyboard-focus indicator for accessibility. */
+input[type="radio"]:focus-visible {
+    outline: 2px solid rgba(0, 217, 255, 0.85);
+    outline-offset: 4px;
 }

@@ -1959,10 +1959,41 @@ select#mood::-ms-expand {
     border-color: var(--pink);
     filter: drop-shadow(0 0 4px rgba(255, 77, 145, 0.7));
 }
+
 /* =========================================================
-   SUBMIT BUTTON SPACING â€” SLIDE 2
+   SUBMIT BUTTON â€” CLEAR VERTICAL SPACE
+   Keeps the compact Mood card unchanged and gives the button
+   breathing room above and below it.
 ========================================================= */
-#slide2 button {
-    margin-top: 26px !important;
-    margin-bottom: 26px !important;
+#slide2 .moo {
+    margin-bottom: 10px !important;
+}
+
+#slide2 button,
+#slide2 input[type="submit"] {
+    display: inline-block !important;
+    position: relative !important;
+
+    /* Space outside the button */
+    margin-top: 22px !important;
+    margin-bottom: 38px !important;
+
+    /* Slightly more vertical room inside the button */
+    padding-top: 16px !important;
+    padding-bottom: 16px !important;
+}
+
+/* Keep the Submit button comfortable on smaller screens too. */
+@media (max-width: 768px) {
+    #slide2 .moo {
+        margin-bottom: 12px !important;
+    }
+
+    #slide2 button,
+    #slide2 input[type="submit"] {
+        margin-top: 20px !important;
+        margin-bottom: 34px !important;
+        padding-top: 15px !important;
+        padding-bottom: 15px !important;
+    }
 }

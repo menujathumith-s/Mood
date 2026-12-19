@@ -180,7 +180,7 @@ function showResult() {
         sound.play();
         sound.volume = 0.5;} // 50%
         else{
-        suggestion = "Listen to music and make your own dance";
+        suggestion = "Listen to the music and create a dance";
         bg = "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee";
         let sound = document.getElementById("slideha");
         sound.currentTime = 0; // restart sound

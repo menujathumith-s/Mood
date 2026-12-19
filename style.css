@@ -532,7 +532,7 @@ body {
    PREMIUM NEON RADIO BUTTONS
 ========================================================= */
 
-/* Radio option card */
+/* Keep each radio option aligned neatly */
 .moo > div:has(input[type="radio"]) {
     display: flex;
     align-items: center;
@@ -543,80 +543,132 @@ body {
     transition: all 0.3s ease;
 }
 
-/* Radio circle */
+/* Unselected radio â€” glossy glass circle */
 .moo input[type="radio"] {
     appearance: none;
     -webkit-appearance: none;
 
-    width: 23px;
-    height: 23px;
-    min-width: 23px;
-    min-height: 23px;
+    width: 26px;
+    height: 26px;
+    min-width: 26px;
+    min-height: 26px;
 
     margin: 0;
     padding: 0;
+    flex: 0 0 26px;
 
-    border: 2px solid rgba(255, 255, 255, 0.45);
+    border: 2px solid rgba(225, 240, 255, 0.62);
     border-radius: 50%;
 
-    background: rgba(255, 255, 255, 0.07);
-
-    cursor: pointer;
-    flex: 0 0 23px;
-
-    transition: all 0.3s ease;
-}
-
-/* Hover effect */
-.moo input[type="radio"]:hover {
-    transform: scale(1.15);
-    border-color: var(--green);
+    background:
+        radial-gradient(
+            circle at 32% 28%,
+            rgba(255, 255, 255, 0.22),
+            transparent 48%
+        ),
+        linear-gradient(
+            145deg,
+            rgba(255, 255, 255, 0.13),
+            rgba(255, 255, 255, 0.025)
+        );
 
     box-shadow:
-        0 0 8px rgba(56, 230, 123, 0.4),
-        0 0 15px rgba(0, 217, 255, 0.2);
+        inset 0 1px 3px rgba(255, 255, 255, 0.18),
+        inset 0 -2px 4px rgba(0, 0, 0, 0.28),
+        0 2px 8px rgba(0, 0, 0, 0.25);
+
+    cursor: pointer;
+    vertical-align: middle;
+
+    transition:
+        transform 0.25s ease,
+        border-color 0.25s ease,
+        background 0.25s ease,
+        box-shadow 0.25s ease;
 }
 
-/* Selected radio button */
+/* Hover â€” soft cyan halo */
+.moo input[type="radio"]:hover {
+    transform: scale(1.10);
+    border-color: var(--cyan);
+
+    box-shadow:
+        0 0 0 4px rgba(0, 217, 255, 0.09),
+        0 0 10px rgba(0, 217, 255, 0.48),
+        0 0 19px rgba(145, 77, 255, 0.22),
+        inset 0 1px 3px rgba(255, 255, 255, 0.22);
+}
+
+/* Selected radio â€” bright center with a multicolor neon ring */
 .moo input[type="radio"]:checked {
-    border-color: var(--green);
+    border: 1px solid rgba(255, 255, 255, 0.88);
 
     background:
         radial-gradient(
             circle,
-            #ffffff 0%,
-            #ffffff 28%,
-            transparent 34%
+            #ffffff 0 3px,
+            #dffff5 3.5px 5px,
+            transparent 5.5px
         ),
-        linear-gradient(
-            135deg,
-            var(--green),
-            var(--cyan),
-            var(--blue)
+        radial-gradient(
+            circle,
+            rgba(8, 22, 35, 0.98) 0 57%,
+            transparent 60%
+        ),
+        conic-gradient(
+            from 35deg,
+            #55f6ae,
+            #00ddff,
+            #8870ff,
+            #ff68b5,
+            #55f6ae
         );
 
     box-shadow:
-        0 0 0 3px rgba(56, 230, 123, 0.12),
-        0 0 12px rgba(56, 230, 123, 0.65),
-        0 0 22px rgba(0, 217, 255, 0.25);
+        0 0 0 3px rgba(0, 217, 255, 0.10),
+        0 0 10px 2px rgba(0, 217, 255, 0.48),
+        0 0 20px rgba(145, 77, 255, 0.38),
+        0 0 30px rgba(56, 230, 123, 0.20);
+
+    animation: radioGlowPulse 2.4s ease-in-out infinite;
 }
 
-/* Highlight the selected option card */
+/* Gentle breathing glow while selected */
+@keyframes radioGlowPulse {
+    0%,
+    100% {
+        box-shadow:
+            0 0 0 3px rgba(0, 217, 255, 0.09),
+            0 0 9px 2px rgba(0, 217, 255, 0.42),
+            0 0 18px rgba(145, 77, 255, 0.30),
+            0 0 26px rgba(56, 230, 123, 0.16);
+    }
+
+    50% {
+        box-shadow:
+            0 0 0 5px rgba(0, 217, 255, 0.15),
+            0 0 15px 4px rgba(0, 217, 255, 0.62),
+            0 0 27px rgba(145, 77, 255, 0.42),
+            0 0 36px rgba(56, 230, 123, 0.24);
+    }
+}
+
+/* Selected option card â€” coordinated subtle neon highlight */
 .moo > div:has(input[type="radio"]:checked) {
     background:
         linear-gradient(
             135deg,
-            rgba(56, 230, 123, 0.20),
+            rgba(56, 230, 123, 0.18),
             rgba(0, 217, 255, 0.12),
-            rgba(61, 108, 255, 0.10)
+            rgba(145, 77, 255, 0.10)
         );
 
-    border-color: rgba(56, 230, 123, 0.75);
+    border-color: rgba(0, 217, 255, 0.62);
 
     box-shadow:
-        0 0 15px rgba(56, 230, 123, 0.15),
-        0 0 30px rgba(0, 217, 255, 0.10),
-        inset 0 0 15px rgba(56, 230, 123, 0.06);
+        0 0 15px rgba(0, 217, 255, 0.13),
+        0 0 27px rgba(145, 77, 255, 0.10),
+        inset 0 0 15px rgba(56, 230, 123, 0.05);
 
     transform: translateY(-3px);
 }
@@ -625,9 +677,6 @@ body {
 .moo input[type="radio"]:focus-visible {
     outline: 2px solid var(--cyan);
     outline-offset: 4px;
-
-    box-shadow:
-        0 0 15px rgba(0, 217, 255, 0.55);
 }
 
 /* Radio option labels */
@@ -814,7 +863,7 @@ label {
 
 
 .job::after {
-    content: "⌄";
+    content: "âŒ„";
 
     position: absolute;
 
@@ -1187,7 +1236,7 @@ button:active {
 
 
 /* =========================================================
-   MOBILE — IMPORTANT SCROLL FIX
+   MOBILE â€” IMPORTANT SCROLL FIX
 ========================================================= */
 
 @media (max-width: 768px) {
@@ -1350,7 +1399,7 @@ button:active {
 
 
     /* =====================================================
-       MOO — KEEP IT INSIDE THE SCROLL FLOW
+       MOO â€” KEEP IT INSIDE THE SCROLL FLOW
     ===================================================== */
 
     .moo {

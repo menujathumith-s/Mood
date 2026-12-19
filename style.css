@@ -1913,6 +1913,15 @@ select#mood::-ms-expand {
     display: none;
 }
 
+/* The Mood card was shorter than the Occupation card, so its bottom
+   arrow appeared beside the select. Give this card matching lower space
+   while keeping the label and select in their original positions. */
+#slide2 .moo > div:has(select#mood),
+.moo > div:has(select#mood) {
+    min-height: 190px !important;
+    padding-bottom: 70px !important;
+}
+
 /* Draw the same small white V on the bottom-right of the Mood card,
    matching .job::after used by the Occupation card. */
 #slide2 .moo > div:has(select#mood)::after,

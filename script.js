@@ -181,7 +181,7 @@ function showResult() {
         sound.volume = 0.5;} // 50%
         else{
         suggestion = "Listen to the music and create a dance";
-        bg = "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee";
+        bg = "https://images.unsplash.com/photo-1586500036706-41963de24d8b";
         let sound = document.getElementById("slideha");
         sound.currentTime = 0; // restart sound
         sound.play();
@@ -189,15 +189,15 @@ function showResult() {
         
     } else if (mood === "Sad😥") {
         if (gender==="male"){
-        suggestion = "Listen to music or watch a movie 🎵";
+        suggestion = "Listen to music🎵 or watch a movie🎬";
         bg = "https://images.unsplash.com/photo-1492724441997-5dc865305da7";
         let sound = document.getElementById("slidesa");
         sound.currentTime = 0; // restart sound
         sound.play();
         sound.volume = 0.5;} // 50%
         else {
-        suggestion = "Get comfort from close friends or someone u trust";
-        bg = "https://images.unsplash.com/photo-1492724441997-5dc865305da7";
+        suggestion = "Get comfort from close friends or someone u trust 🙏";
+        bg = "https://images.unsplash.com/photo-1635777201262-dc3ee94989fe";
         let sound = document.getElementById("slidesa");
         sound.currentTime = 0; // restart sound
         sound.play();
@@ -211,8 +211,8 @@ function showResult() {
         sound.play();
         sound.volume = 0.5;} // 50%
         else{
-        suggestion = "Get time to cool down and control yourself";
-        bg = "https://images.unsplash.com/photo-1507525428034-b723cf961d3e";
+        suggestion = "Get time to cool down and control yourself 😌";
+        bg = "https://images.unsplash.com/photo-1767844075709-457613db5747";
         let sound = document.getElementById("slidean");
         sound.currentTime = 0; // restart sound
         sound.play();

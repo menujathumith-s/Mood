@@ -710,30 +710,38 @@ label {
 
 
 .job::after {
-    content: "âŒ„";
+    /* Draw the dropdown arrow with CSS borders instead of a text glyph.
+       This prevents character-encoding problems such as "Ã¢Å’â€ž". */
+    content: "";
 
     position: absolute;
 
-    right: 14px;
-    bottom: 11px;
+    right: 17px;
+    bottom: 17px;
 
-    color:
-        rgba(255, 255, 255, 0.65);
+    width: 8px;
+    height: 8px;
 
-    font-size: 18px;
+    border-right: 2px solid rgba(255, 255, 255, 0.75);
+    border-bottom: 2px solid rgba(255, 255, 255, 0.75);
+
+    transform: rotate(45deg);
+    transform-origin: center;
 
     pointer-events: none;
 
     transition:
         transform 0.3s ease,
-        color 0.3s ease;
+        border-color 0.3s ease,
+        filter 0.3s ease;
 }
 
 
 .job:focus-within::after {
-    transform: rotate(180deg);
+    transform: rotate(225deg);
 
-    color: var(--pink);
+    border-color: var(--pink);
+    filter: drop-shadow(0 0 4px rgba(255, 77, 145, 0.7));
 }
 
 

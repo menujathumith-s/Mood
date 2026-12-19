@@ -1997,3 +1997,37 @@ select#mood::-ms-expand {
         padding-bottom: 15px !important;
     }
 }
+
+/* =========================================================
+   FINAL SUBMIT BUTTON SPACING FIX
+   Add clearly visible room below Submit (toward the video / slide bottom).
+   This override is intentionally last so earlier button/mobile rules
+   cannot cancel it.
+========================================================= */
+#slide2 button,
+#slide2 input[type="submit"] {
+    box-sizing: border-box !important;
+    min-height: 56px !important;
+    padding: 16px 28px 18px !important;
+    margin-top: 24px !important;
+    margin-bottom: 90px !important;
+}
+
+/* Keep a little extra blank room at the bottom of slide 2 as well. */
+#slide2 {
+    padding-bottom: 110px !important;
+}
+
+@media (max-width: 768px) {
+    #slide2 button,
+    #slide2 input[type="submit"] {
+        min-height: 54px !important;
+        padding: 15px 20px 18px !important;
+        margin-top: 22px !important;
+        margin-bottom: 80px !important;
+    }
+
+    #slide2 {
+        padding-bottom: 120px !important;
+    }
+}

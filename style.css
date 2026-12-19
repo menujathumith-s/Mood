@@ -1916,12 +1916,13 @@ select#mood::-ms-expand {
     display: none;
 }
 
-/* Keep the Mood card compact and short. */
+/* Keep the Mood card very compact: only enough room for its label,
+   dropdown, and the small chevron at the lower-right. */
 #slide2 .moo > div:has(select#mood),
 .moo > div:has(select#mood) {
-    min-height: 115px !important;
-    height: auto !important;
-    padding: 14px 20px !important;
+    min-height: 86px !important;
+    height: 86px !important;
+    padding: 8px 20px 10px !important;
 }
 
 /* Draw the same small white V on the bottom-right of the Mood card,
@@ -1957,4 +1958,11 @@ select#mood::-ms-expand {
     transform: rotate(225deg);
     border-color: var(--pink);
     filter: drop-shadow(0 0 4px rgba(255, 77, 145, 0.7));
+}
+/* =========================================================
+   SUBMIT BUTTON SPACING â€” SLIDE 2
+========================================================= */
+#slide2 button {
+    margin-top: 26px !important;
+    margin-bottom: 26px !important;
 }

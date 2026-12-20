@@ -268,7 +268,10 @@ async function nextSlide() {
     document.getElementById("welcomeText").innerText = "Hi " + firstName + " !";
     document.getElementById("ageText").innerText = "ohh... you are " + tyo + " ( " + age + " years old ! )";
 
-    const isReturning = savedUser ? applySlide2Record(savedUser) : await autoFillFromEmail(email);
+    const savedDob = formatBirthdayForInput(savedUser?.birthday || savedUser?.dob);
+    const hasRequiredFields = Boolean(savedUser?.gender && savedUser?.user_type);
+    const dobMatches = !savedDob || savedDob === dob;
+    const isReturning = Boolean(savedUser && hasRequiredFields && dobMatches);
 
     if (isReturning) {
         document.getElementById("fillText").innerText =

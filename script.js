@@ -90,7 +90,8 @@ function applySlide2Record(savedUser) {
     return true;
 }
 
-async function lookupUserByEmail(rawEmail) {
+async function lookupUserByEmail(rawEmail, options = {}) {
+    const { forceFresh = false } = options;
     const email = (rawEmail || "").trim().toLowerCase();
     const emailCheck = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -102,7 +103,7 @@ async function lookupUserByEmail(rawEmail) {
         return null;
     }
 
-    if (lockedEmailRecord && lastLookupEmail === email) {
+    if (!forceFresh && lockedEmailRecord && lastLookupEmail === email) {
         return lockedEmailRecord;
     }
 
@@ -136,7 +137,13 @@ async function lookupUserByEmail(rawEmail) {
             return null;
         }
 
-        const savedUser = data[0];
+        const rawRecord = data[0];
+        const savedUser = {
+            ...rawRecord,
+            gender: (rawRecord.gender || "").trim().toLowerCase(),
+            user_type: (rawRecord.user_type || "").trim().toLowerCase()
+        };
+
         lockedEmailRecord = savedUser;
         lastLookupEmail = email;
 

@@ -46,12 +46,38 @@ function normalizeEmail(value) {
 
 function showAuthError(prefix, error) {
     console.error(prefix, {
+        name: error?.name,
         code: error?.code,
         message: error?.message,
         details: error?.details,
         hint: error?.hint,
         status: error?.status
     });
+}
+
+function isMissingSessionError(error) {
+    return (
+        error?.name === "AuthSessionMissingError" ||
+        /auth session missing/i.test(String(error?.message || ""))
+    );
+}
+
+async function getSafeAuthUser() {
+    const { data: { session }, error: sessionError } = await moodDB.auth.getSession();
+    if (sessionError) {
+        if (isMissingSessionError(sessionError)) return null;
+        throw sessionError;
+    }
+
+    if (!session) return null;
+
+    const { data, error } = await moodDB.auth.getUser();
+    if (error) {
+        if (isMissingSessionError(error)) return null;
+        throw error;
+    }
+
+    return data?.user || null;
 }
 
 // For a returning user, lock name and birthday too.
@@ -81,7 +107,6 @@ function clearSlide2Profile() {
 
     const moodSelect = document.getElementById("mood");
     if (moodSelect) {
-        // Works best when the HTML has an empty "Select your mood" option.
         moodSelect.value = "";
         if (moodSelect.value !== "") moodSelect.selectedIndex = -1;
     }
@@ -202,7 +227,6 @@ async function lookupUserById(user) {
         if (emailInput) emailInput.value = normalizeEmail(user.email || savedUser.email);
         if (dobInput) dobInput.value = formattedDob;
 
-        // Lock the full identity section only when name and birthday exist.
         setSlide1State(Boolean(savedUser.name && formattedDob));
         return savedUser;
     })();
@@ -218,12 +242,29 @@ async function lookupUserById(user) {
     }
 }
 
+async function syncAuthenticatedState(user) {
+    currentAuthUser = user || null;
+    const emailInput = document.getElementById("emailInput");
+
+    if (!currentAuthUser) {
+        lockedEmailRecord = null;
+        setSlide1State(false);
+        return null;
+    }
+
+    if (emailInput) emailInput.value = normalizeEmail(currentAuthUser.email);
+    setSlide1State(false);
+
+    const savedUser = await lookupUserById(currentAuthUser);
+    localStorage.removeItem("mood_pending_email");
+    return savedUser;
+}
+
 // -----------------------------
 // EMAIL OTP SIGN-IN
 // -----------------------------
 async function sendSignInLink(email) {
     try {
-        // Keep the email in this browser so it can be restored after the email link opens.
         localStorage.setItem("mood_pending_email", email);
 
         const redirectUrl = window.location.origin + window.location.pathname;
@@ -294,10 +335,11 @@ async function nextSlide() {
     }
 
     try {
-        const { data: { user }, error: authError } = await moodDB.auth.getUser();
-        if (authError) throw authError;
+        const user = await getSafeAuthUser();
 
         if (!user) {
+            currentAuthUser = null;
+            setSlide1State(false);
             await sendSignInLink(email);
             return;
         }
@@ -315,7 +357,6 @@ async function nextSlide() {
 
         const savedUser = await lookupUserById(user);
 
-        // A saved returning-user profile fills these fields inside lookupUserById().
         const name = String(nameInput?.value || "").trim();
         const dob = String(dobInput?.value || "");
 
@@ -372,13 +413,16 @@ async function nextSlide() {
 // -----------------------------
 async function saveToDatabase() {
     try {
-        const { data: { user }, error: authError } = await moodDB.auth.getUser();
-        if (authError) throw authError;
+        const user = await getSafeAuthUser();
 
         if (!user) {
+            currentAuthUser = null;
+            setSlide1State(false);
             alert("Please sign in first using the email link.");
             return;
         }
+
+        currentAuthUser = user;
 
         const email = normalizeEmail(document.getElementById("emailInput")?.value);
         if (normalizeEmail(user.email) !== email) {
@@ -459,26 +503,34 @@ window.addEventListener("DOMContentLoaded", async () => {
     const emailInput = document.getElementById("emailInput");
     const pendingEmail = localStorage.getItem("mood_pending_email");
 
+    moodDB.auth.onAuthStateChange(async (event, session) => {
+        if (event === "SIGNED_OUT") {
+            currentAuthUser = null;
+            lockedEmailRecord = null;
+            setSlide1State(false);
+            return;
+        }
+
+        if (session?.user && (event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "USER_UPDATED")) {
+            try {
+                await syncAuthenticatedState(session.user);
+            } catch (error) {
+                showAuthError("AUTH STATE SYNC FAILED:", error);
+            }
+        }
+    });
+
     try {
         const { data: { session }, error } = await moodDB.auth.getSession();
         if (error) throw error;
 
-        currentAuthUser = session?.user || null;
-
-        if (currentAuthUser) {
-            // Use the verified Auth email rather than trusting typed email text.
-            if (emailInput) emailInput.value = normalizeEmail(currentAuthUser.email);
-
-            setSlide1State(false);
-            const savedUser = await lookupUserById(currentAuthUser);
-
+        if (session?.user) {
+            const savedUser = await syncAuthenticatedState(session.user);
             if (savedUser) {
                 console.log("Returning user profile loaded:", savedUser.user_id);
             } else {
                 console.log("Authenticated user has no saved mood profile yet.");
             }
-
-            localStorage.removeItem("mood_pending_email");
         } else {
             if (emailInput && pendingEmail) emailInput.value = pendingEmail;
             setSlide1State(false);
@@ -488,7 +540,6 @@ window.addEventListener("DOMContentLoaded", async () => {
         showAuthError("SUPABASE SESSION / STARTUP FAILED:", error);
     }
 
-    // Do not query the table merely because an unauthenticated visitor typed an email.
     if (emailInput) {
         emailInput.addEventListener("blur", async () => {
             if (!currentAuthUser) return;
@@ -512,8 +563,6 @@ function toggleJob() {
     const type = document.querySelector('input[name="type"]:checked')?.value;
     if (job) job.disabled = type !== "worker";
 }
-
-
 
 function showResult() {
     const gender = document.querySelector('input[name="gender"]:checked')?.value;

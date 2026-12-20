@@ -107,14 +107,28 @@ async function lookupUserByEmail(rawEmail) {
     }
 
     try {
-        const { data, error } = await moodDB
+        let { data, error } = await moodDB
             .from("mood_submissions")
             .select("*")
-            .eq("email", email)
+            .ilike("email", email)
             .order("id", { ascending: false })
             .limit(1);
 
-        if (error || !data || data.length === 0) {
+        if (error) {
+            console.warn("Ordered lookup failed, retrying without order:", error.message);
+            ({ data, error } = await moodDB
+                .from("mood_submissions")
+                .select("*")
+                .ilike("email", email)
+                .limit(1));
+        }
+
+        if (error) {
+            console.error("Supabase select error:", error);
+            return null;
+        }
+
+        if (!data || data.length === 0) {
             lockedEmailRecord = null;
             lastLookupEmail = email;
             setSlide1Locked(false, false);

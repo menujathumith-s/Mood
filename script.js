@@ -1,37 +1,37 @@
-// =============================
-// SUPABASE DATABASE CONNECTION
-// =============================
+// =====================================================
+// SMART MOOD APP - SUPABASE + RETURNING USER FLOW
+// Requires Supabase JS v2 loaded before this file.
+// =====================================================
+
 const SUPABASE_URL = "https://fyfhuyrphfkxsqqhpdum.supabase.co";
 const SUPABASE_KEY = "sb_publishable_d2Hnkk01UXvYxIi3Xw9IUA_vFZ4DKC9";
 
 const moodDB = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-moodDB.auth.getSession().then(({ data, error }) => {
-    console.log("========== AUTH CHECK ==========");
-    console.log("User email:", data.session?.user?.email);
-    console.log("User ID:", data.session?.user?.id);
-    console.log("Session error:", error);
-
-    if (!data.session) {
-        console.error("NO ACTIVE LOGIN SESSION!");
-    }
-});
-
+let currentAuthUser = null;
 let lockedEmailRecord = null;
-let lookupPromise = null;
-let lookupPromiseEmail = "";
+let profileLookupPromise = null;
+let profileLookupUserId = "";
 
+// -----------------------------
+// SMALL HELPERS
+// -----------------------------
 function calculateAgeFromDate(dateString) {
-    const birth = new Date(dateString + "T00:00:00");
-    const today = new Date();
+    if (!dateString) return NaN;
 
+    const birth = new Date(dateString + "T00:00:00");
+    if (Number.isNaN(birth.getTime())) return NaN;
+
+    const today = new Date();
     let age = today.getFullYear() - birth.getFullYear();
+
     if (
         today.getMonth() < birth.getMonth() ||
         (today.getMonth() === birth.getMonth() && today.getDate() < birth.getDate())
     ) {
         age--;
     }
+
     return age;
 }
 
@@ -40,16 +40,35 @@ function formatBirthdayForInput(rawBirthday) {
     return String(rawBirthday).slice(0, 10);
 }
 
-function setSlide1Locked(locked) {
+function normalizeEmail(value) {
+    return String(value || "").trim().toLowerCase();
+}
+
+function showAuthError(prefix, error) {
+    console.error(prefix, {
+        code: error?.code,
+        message: error?.message,
+        details: error?.details,
+        hint: error?.hint,
+        status: error?.status
+    });
+}
+
+// For a returning user, lock name and birthday too.
+// The email is locked whenever an authenticated session exists.
+function setSlide1State(profileLocked = false) {
     const nameInput = document.getElementById("nameInput");
     const emailInput = document.getElementById("emailInput");
     const dobInput = document.getElementById("birthdayInput");
     const changeButton = document.getElementById("changeAccountBtn");
 
-    if (nameInput) nameInput.disabled = locked;
-    if (emailInput) emailInput.disabled = locked;
-    if (dobInput) dobInput.disabled = locked;
-    if (changeButton) changeButton.hidden = !locked;
+    if (nameInput) nameInput.disabled = profileLocked;
+    if (dobInput) dobInput.disabled = profileLocked;
+    if (emailInput) emailInput.disabled = Boolean(currentAuthUser);
+
+    if (changeButton) {
+        changeButton.hidden = !currentAuthUser;
+    }
 }
 
 function clearSlide2Profile() {
@@ -61,7 +80,11 @@ function clearSlide2Profile() {
     if (jobSelect) jobSelect.selectedIndex = 0;
 
     const moodSelect = document.getElementById("mood");
-    if (moodSelect) moodSelect.selectedIndex = 0;
+    if (moodSelect) {
+        // Works best when the HTML has an empty "Select your mood" option.
+        moodSelect.value = "";
+        if (moodSelect.value !== "") moodSelect.selectedIndex = -1;
+    }
 }
 
 function setSlide2Locked(locked) {
@@ -93,23 +116,28 @@ function applySlide2Record(savedUser) {
         `input[name="type"][value="${savedType}"]`
     );
 
-    // If the database record does not contain both values, let the user complete Slide 2.
     if (!genderRadio || !typeRadio) {
         clearSlide2Profile();
         setSlide2Locked(false);
         return false;
     }
 
-    clearSlide2Profile();
     genderRadio.checked = true;
     typeRadio.checked = true;
+
+    // Returning users must choose a fresh mood on every visit.
+    const moodSelect = document.getElementById("mood");
+    if (moodSelect) {
+        moodSelect.value = "";
+        if (moodSelect.value !== "") moodSelect.selectedIndex = -1;
+    }
 
     const jobSelect = document.getElementById("job");
     if (jobSelect) {
         if (savedType === "worker" && savedUser.occupation) {
             const occupation = String(savedUser.occupation).trim();
-            const matchingOption = Array.from(jobSelect.options).find(
-                (option) => option.value.trim() === occupation || option.text.trim() === occupation
+            const matchingOption = Array.from(jobSelect.options).find((option) =>
+                option.value.trim() === occupation || option.text.trim() === occupation
             );
             if (matchingOption) jobSelect.value = matchingOption.value;
         } else if (savedType === "student") {
@@ -121,52 +149,36 @@ function applySlide2Record(savedUser) {
     return true;
 }
 
-async function lookupUserByEmail(rawEmail) {
-    const email = String(rawEmail || "").trim().toLowerCase();
-    const emailCheck = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-    if (!emailCheck.test(email)) {
-        lockedEmailRecord = null;
-        setSlide1Locked(false);
-        clearSlide2Profile();
-        setSlide2Locked(false);
-        return null;
+// -----------------------------
+// LOAD A PROFILE USING AUTH USER ID
+// RLS must allow SELECT only where user_id = auth.uid().
+// -----------------------------
+async function lookupUserById(user) {
+    if (!user?.id) {
+        throw new Error("No authenticated user ID was available.");
     }
 
-    // Reuse an in-progress lookup for the same email (blur + Next click).
-    if (lookupPromise && lookupPromiseEmail === email) {
-        return lookupPromise;
+    if (profileLookupPromise && profileLookupUserId === user.id) {
+        return profileLookupPromise;
     }
 
-    lookupPromiseEmail = email;
+    profileLookupUserId = user.id;
     const request = (async () => {
         const { data, error } = await moodDB
             .from("mood_submissions")
-            .select("*")
-            .eq("email", email)
+            .select("id, user_id, name, email, birthday, dob, age, gender, user_type, occupation, mood")
+            .eq("user_id", user.id)
             .order("id", { ascending: false })
             .limit(1);
 
         if (error) {
-            console.error("SUPABASE ERROR:", {
-            code: error.code,
-            message: error.message,
-            details: error.details,
-            hint: error.hint
-         });
-
-    return null;
-}
-
-        // Ignore stale results if the account field has changed while the query was running.
-        const currentEmail = String(document.getElementById("emailInput")?.value || "")
-            .trim()
-            .toLowerCase();
-        if (currentEmail !== email) return null;
+            showAuthError("SUPABASE PROFILE READ FAILED:", error);
+            throw error;
+        }
 
         if (!data || data.length === 0) {
             lockedEmailRecord = null;
-            setSlide1Locked(false);
+            setSlide1State(false);
             clearSlide2Profile();
             setSlide2Locked(false);
             return null;
@@ -182,51 +194,98 @@ async function lookupUserByEmail(rawEmail) {
         lockedEmailRecord = savedUser;
 
         const nameInput = document.getElementById("nameInput");
+        const emailInput = document.getElementById("emailInput");
         const dobInput = document.getElementById("birthdayInput");
         const formattedDob = formatBirthdayForInput(savedUser.birthday || savedUser.dob);
 
         if (nameInput) nameInput.value = savedUser.name || "";
+        if (emailInput) emailInput.value = normalizeEmail(user.email || savedUser.email);
         if (dobInput) dobInput.value = formattedDob;
 
-        // Lock all three identity fields for a recognized returning user.
-        setSlide1Locked(Boolean(savedUser.name && formattedDob));
+        // Lock the full identity section only when name and birthday exist.
+        setSlide1State(Boolean(savedUser.name && formattedDob));
         return savedUser;
     })();
 
-    lookupPromise = request;
+    profileLookupPromise = request;
     try {
         return await request;
     } finally {
-        if (lookupPromise === request) {
-            lookupPromise = null;
-            lookupPromiseEmail = "";
+        if (profileLookupPromise === request) {
+            profileLookupPromise = null;
+            profileLookupUserId = "";
         }
     }
 }
 
-function changeAccount() {
-    lockedEmailRecord = null;
-    setSlide1Locked(false);
+// -----------------------------
+// EMAIL OTP SIGN-IN
+// -----------------------------
+async function sendSignInLink(email) {
+    try {
+        // Keep the email in this browser so it can be restored after the email link opens.
+        localStorage.setItem("mood_pending_email", email);
 
-    const nameInput = document.getElementById("nameInput");
-    const emailInput = document.getElementById("emailInput");
-    const dobInput = document.getElementById("birthdayInput");
+        const redirectUrl = window.location.origin + window.location.pathname;
+        const { error } = await moodDB.auth.signInWithOtp({
+            email,
+            options: {
+                emailRedirectTo: redirectUrl,
+                shouldCreateUser: true
+            }
+        });
 
-    if (nameInput) nameInput.value = "";
-    if (emailInput) emailInput.value = "";
-    if (dobInput) dobInput.value = "";
+        if (error) throw error;
 
-    clearSlide2Profile();
-    setSlide2Locked(false);
-    emailInput?.focus();
+        alert("A sign-in link has been sent to " + email + ". Open that email, click the link, then return to this app.");
+        return true;
+    } catch (error) {
+        showAuthError("EMAIL SIGN-IN LINK FAILED:", error);
+        alert("Could not send the sign-in link: " + (error.message || "Unknown error"));
+        return false;
+    }
 }
 
+// -----------------------------
+// CHANGE ACCOUNT / SIGN OUT
+// -----------------------------
+async function changeAccount() {
+    try {
+        const { error } = await moodDB.auth.signOut();
+        if (error) throw error;
+
+        currentAuthUser = null;
+        lockedEmailRecord = null;
+        localStorage.removeItem("mood_pending_email");
+
+        const nameInput = document.getElementById("nameInput");
+        const emailInput = document.getElementById("emailInput");
+        const dobInput = document.getElementById("birthdayInput");
+
+        if (nameInput) nameInput.value = "";
+        if (emailInput) emailInput.value = "";
+        if (dobInput) dobInput.value = "";
+
+        setSlide1State(false);
+        clearSlide2Profile();
+        setSlide2Locked(false);
+
+        if (emailInput) emailInput.focus();
+    } catch (error) {
+        showAuthError("SIGN OUT FAILED:", error);
+        alert("Could not change account. Please check the browser console.");
+    }
+}
+
+// -----------------------------
+// NEXT BUTTON / SLIDE 1 -> SLIDE 2
+// -----------------------------
 async function nextSlide() {
     const emailInput = document.getElementById("emailInput");
     const nameInput = document.getElementById("nameInput");
     const dobInput = document.getElementById("birthdayInput");
 
-    const email = String(emailInput?.value || "").trim().toLowerCase();
+    const email = normalizeEmail(emailInput?.value);
     const emailCheck = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
     if (!email || !emailCheck.test(email)) {
@@ -234,171 +293,213 @@ async function nextSlide() {
         return;
     }
 
-    const { data: { user }, error: authError } =
-    await moodDB.auth.getUser();
+    try {
+        const { data: { user }, error: authError } = await moodDB.auth.getUser();
+        if (authError) throw authError;
 
-if (authError) {
-    console.error(authError);
-    return;
-}
-
-if (!user) {
-
-    const { error } = await moodDB.auth.signInWithOtp({
-        email: email,
-        options: {
-            emailRedirectTo: window.location.origin
+        if (!user) {
+            await sendSignInLink(email);
+            return;
         }
-    });
 
-    if (error) {
-        console.error(error);
-        alert(error.message);
-        return;
-    }
+        const authenticatedEmail = normalizeEmail(user.email);
+        if (authenticatedEmail !== email) {
+            alert(
+                "You are signed in as " + authenticatedEmail + ". Click Change account, then sign in with " + email + "."
+            );
+            return;
+        }
 
-    alert("Check your email and click the sign-in link.");
+        currentAuthUser = user;
+        setSlide1State(false);
 
-    return;
-}
+        const savedUser = await lookupUserById(user);
 
-    let savedUser;
-    try {
-        savedUser = await lookupUserByEmail(email);
+        // A saved returning-user profile fills these fields inside lookupUserById().
+        const name = String(nameInput?.value || "").trim();
+        const dob = String(dobInput?.value || "");
+
+        if (!name || !dob) {
+            alert("Please enter your name and birthday.");
+            return;
+        }
+
+        const age = calculateAgeFromDate(dob);
+        if (!Number.isFinite(age) || age < 13 || age > 75) {
+            alert("Age must be 13 or above and 75 or below.");
+            return;
+        }
+
+        let ageDescription = "";
+        if (age < 21) ageDescription = "a teenager";
+        else if (age < 35) ageDescription = "young";
+        else if (age < 55) ageDescription = "middle-age";
+        else ageDescription = "old";
+
+        let firstName = name.split(" ")[0];
+        firstName = firstName.charAt(0).toUpperCase() + firstName.slice(1).toLowerCase();
+
+        document.getElementById("welcomeText").innerText = "Hi " + firstName + " !";
+        document.getElementById("ageText").innerText =
+            "ohh... you are " + ageDescription + " ( " + age + " years old ! )";
+
+        const isReturning = Boolean(savedUser && applySlide2Record(savedUser));
+
+        if (!isReturning) {
+            setSlide2Locked(false);
+            document.getElementById("fillText").innerText =
+                "If you want to upgrade, Please fill these blanks " + firstName + "....";
+        } else {
+            document.getElementById("fillText").innerText =
+                "Welcome back " + firstName + "! Your details are locked — just select your Mood.";
+        }
+
+        document.getElementById("slide1").classList.remove("active");
+        document.getElementById("slide2").classList.add("active");
+
+        if (isReturning) document.getElementById("mood")?.focus();
     } catch (error) {
-        alert("I couldn't check your saved profile. Check your internet connection and Supabase read permissions, then try again.");
-        return;
-    }
-
-    // A returning user's name and birthday were filled by lookupUserByEmail.
-    const name = String(nameInput?.value || "").trim();
-    const dob = String(dobInput?.value || "");
-
-    if (!name || !dob) {
-        alert("Please fill in your name and birthday.");
-        return;
-    }
-
-    const age = calculateAgeFromDate(dob);
-    if (!Number.isFinite(age) || age < 13 || age > 75) {
-        alert("Age must be 13 or above and 75 or below.");
-        return;
-    }
-
-    let ageDescription = "";
-    if (age < 21) ageDescription = "a teenager";
-    else if (age < 35) ageDescription = "young";
-    else if (age < 55) ageDescription = "middle-age";
-    else ageDescription = "old";
-
-    let firstName = name.split(" ")[0];
-    firstName = firstName.charAt(0).toUpperCase() + firstName.slice(1).toLowerCase();
-
-    document.getElementById("welcomeText").innerText = "Hi " + firstName + " !";
-    document.getElementById("ageText").innerText =
-        "ohh... you are " + ageDescription + " ( " + age + " years old ! )";
-
-    // THIS is the important missing step in the earlier code:
-    // load and lock the saved gender, user type, and occupation on Slide 2.
-    const isReturning = Boolean(
-        savedUser && applySlide2Record(savedUser)
-    );
-
-    if (!isReturning) {
-        setSlide2Locked(false);
-        document.getElementById("fillText").innerText =
-            "If you want to upgrade, Please fill these blanks " + firstName + "....";
-    } else {
-        document.getElementById("fillText").innerText =
-            "Welcome back " + firstName + "! Your details are locked — just select your Mood.";
-    }
-
-    document.getElementById("slide1").classList.remove("active");
-    document.getElementById("slide2").classList.add("active");
-
-    if (isReturning) {
-        document.getElementById("mood")?.focus();
+        showAuthError("NEXT SLIDE / PROFILE LOOKUP FAILED:", error);
+        alert(
+            "I couldn't load your saved profile. Check the browser Console and your Supabase SELECT policy. Error: " +
+            (error.message || "Unknown error")
+        );
     }
 }
 
+// -----------------------------
+// SAVE MOOD SUBMISSION
+// -----------------------------
 async function saveToDatabase() {
-
-    const { data: { user }, error: authError } =
-    await moodDB.auth.getUser();
-
-    if (authError || !user) {
-        console.error("Authentication required:", authError);
-        alert("Please sign in first.");
-        return;
-     }
-    
-    const gender = document.querySelector('input[name="gender"]:checked')?.value;
-    const type = document.querySelector('input[name="type"]:checked')?.value;
-    const mood = document.getElementById("mood")?.value;
-
-    if (!gender || !type) {
-        alert("Please select your gender and type.");
-        return;
-    }
-    if (!mood) {
-        alert("Please select your mood.");
-        return;
-    }
-
-    const birthday = document.getElementById("birthdayInput").value;
-    const name = document.getElementById("nameInput").value.trim();
-    const email = document.getElementById("emailInput").value.trim().toLowerCase();
-
-    if (!name || !email || !birthday) {
-        alert("Your profile details are incomplete. Please go back and check Slide 1.");
-        return;
-    }
-
-    const userData = {
-        name,
-        email,
-        birthday,
-        user_id: user.id,
-        age: calculateAgeFromDate(birthday),
-        gender,
-        user_type: type,
-        occupation: type === "student"
-            ? "Student"
-            : document.getElementById("job").value,
-        mood
-    };
-
     try {
+        const { data: { user }, error: authError } = await moodDB.auth.getUser();
+        if (authError) throw authError;
+
+        if (!user) {
+            alert("Please sign in first using the email link.");
+            return;
+        }
+
+        const email = normalizeEmail(document.getElementById("emailInput")?.value);
+        if (normalizeEmail(user.email) !== email) {
+            alert("The signed-in account does not match the email on Slide 1. Please change account and sign in again.");
+            return;
+        }
+
+        const gender = document.querySelector('input[name="gender"]:checked')?.value;
+        const type = document.querySelector('input[name="type"]:checked')?.value;
+        const mood = document.getElementById("mood")?.value;
+
+        if (!gender || !type) {
+            alert("Please select your gender and type.");
+            return;
+        }
+        if (!mood) {
+            alert("Please select your mood.");
+            return;
+        }
+
+        const birthday = document.getElementById("birthdayInput")?.value;
+        const name = String(document.getElementById("nameInput")?.value || "").trim();
+
+        if (!name || !email || !birthday) {
+            alert("Your profile details are incomplete. Please check Slide 1.");
+            return;
+        }
+
+        const userData = {
+            user_id: user.id,
+            name,
+            email,
+            birthday,
+            age: calculateAgeFromDate(birthday),
+            gender,
+            user_type: type,
+            occupation: type === "student"
+                ? "Student"
+                : document.getElementById("job").value,
+            mood
+        };
+
+        console.log("AUTH USER ID:", user.id);
+        console.log("DATABASE PAYLOAD:", userData);
+
         const { error } = await moodDB
             .from("mood_submissions")
             .insert([userData]);
 
         if (error) throw error;
+
+        console.log("Successfully saved user ID:", userData.user_id);
         showResult();
     } catch (error) {
-        console.error("Database insert failed:", error);
-        alert("Your mood could not be saved. Please check the Supabase insert permissions and try again.");
+        showAuthError("DATABASE INSERT FAILED:", error);
+        alert(
+            "Your mood could not be saved. Check the browser Console and your Supabase INSERT policy. Error: " +
+            (error.message || "Unknown error")
+        );
     }
 }
 
-window.addEventListener("DOMContentLoaded", () => {
+// -----------------------------
+// PAGE STARTUP
+// -----------------------------
+window.addEventListener("DOMContentLoaded", async () => {
     const video = document.getElementById("bv");
     if (video) {
         const startVideo = () => {
             video.playbackRate = 0.7;
             video.play().catch(() => {});
         };
+
         if (video.readyState >= 2) startVideo();
         else video.addEventListener("loadeddata", startVideo, { once: true });
     }
 
     const emailInput = document.getElementById("emailInput");
+    const pendingEmail = localStorage.getItem("mood_pending_email");
+
+    try {
+        const { data: { session }, error } = await moodDB.auth.getSession();
+        if (error) throw error;
+
+        currentAuthUser = session?.user || null;
+
+        if (currentAuthUser) {
+            // Use the verified Auth email rather than trusting typed email text.
+            if (emailInput) emailInput.value = normalizeEmail(currentAuthUser.email);
+
+            setSlide1State(false);
+            const savedUser = await lookupUserById(currentAuthUser);
+
+            if (savedUser) {
+                console.log("Returning user profile loaded:", savedUser.user_id);
+            } else {
+                console.log("Authenticated user has no saved mood profile yet.");
+            }
+
+            localStorage.removeItem("mood_pending_email");
+        } else {
+            if (emailInput && pendingEmail) emailInput.value = pendingEmail;
+            setSlide1State(false);
+            console.log("No authenticated session. User must request an email sign-in link.");
+        }
+    } catch (error) {
+        showAuthError("SUPABASE SESSION / STARTUP FAILED:", error);
+    }
+
+    // Do not query the table merely because an unauthenticated visitor typed an email.
     if (emailInput) {
         emailInput.addEventListener("blur", async () => {
+            if (!currentAuthUser) return;
+
+            const typedEmail = normalizeEmail(emailInput.value);
+            if (typedEmail !== normalizeEmail(currentAuthUser.email)) return;
+
             try {
-                await lookupUserByEmail(emailInput.value);
+                await lookupUserById(currentAuthUser);
             } catch (error) {
-                console.error("Email profile lookup error:", error);
+                showAuthError("EMAIL PROFILE LOOKUP FAILED:", error);
             }
         });
     }
@@ -413,6 +514,7 @@ function toggleJob() {
 }
 
 
+
 function showResult() {
     const gender = document.querySelector('input[name="gender"]:checked')?.value;
     const type = document.querySelector('input[name="type"]:checked')?.value;
@@ -421,6 +523,10 @@ function showResult() {
 
     if (!gender || !type) {
         alert("Select all options");
+        return;
+    }
+    if (!mood) {
+        alert("Please select your mood.");
         return;
     }
 
@@ -566,5 +672,7 @@ function sendEmail(suggestion) {
         from_name: "Mo0d😎",
         message: message,
         name: name
+    }).catch((error) => {
+        console.error("EmailJS send failed:", error);
     });
 }

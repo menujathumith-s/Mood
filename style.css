@@ -1369,3 +1369,15 @@ select#mood::-ms-expand {
     content: none !important;
     display: none !important;
 }
+
+.form-line > div:has(input:disabled),
+.form-line > div:has(select:disabled) {
+    opacity: 0.65;
+    pointer-events: none;
+}
+
+input:disabled,
+select:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}

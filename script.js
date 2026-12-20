@@ -166,12 +166,6 @@ async function lookupUserByEmail(rawEmail) {
     }
 }
 
-const { data, error } = await moodDB
-    .from("mood_submissions")
-    .select("*")
-    .eq("email", email)
-    .order("id", { ascending: false })
-    .limit(1);
 
 async function autoFillFromEmail(email) {
     const normalizedEmail = (email || "").trim().toLowerCase();
@@ -185,6 +179,8 @@ async function autoFillFromEmail(email) {
 
 async function saveToDatabase() {
     console.log("Submit button clicked!");
+
+    birthday: birthday,
 
     try {
         const gender = document.querySelector(

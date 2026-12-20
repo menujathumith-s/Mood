@@ -166,6 +166,13 @@ async function lookupUserByEmail(rawEmail) {
     }
 }
 
+const { data, error } = await moodDB
+    .from("mood_submissions")
+    .select("*")
+    .eq("email", email)
+    .order("id", { ascending: false })
+    .limit(1);
+
 async function autoFillFromEmail(email) {
     const normalizedEmail = (email || "").trim().toLowerCase();
     const savedUser =

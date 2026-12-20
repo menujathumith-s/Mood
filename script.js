@@ -234,6 +234,34 @@ async function nextSlide() {
         return;
     }
 
+    const { data: { user }, error: authError } =
+    await moodDB.auth.getUser();
+
+if (authError) {
+    console.error(authError);
+    return;
+}
+
+if (!user) {
+
+    const { error } = await moodDB.auth.signInWithOtp({
+        email: email,
+        options: {
+            emailRedirectTo: window.location.origin
+        }
+    });
+
+    if (error) {
+        console.error(error);
+        alert(error.message);
+        return;
+    }
+
+    alert("Check your email and click the sign-in link.");
+
+    return;
+}
+
     let savedUser;
     try {
         savedUser = await lookupUserByEmail(email);
@@ -294,6 +322,16 @@ async function nextSlide() {
 }
 
 async function saveToDatabase() {
+
+    const { data: { user }, error: authError } =
+    await moodDB.auth.getUser();
+
+    if (authError || !user) {
+        console.error("Authentication required:", authError);
+        alert("Please sign in first.");
+        return;
+     }
+    
     const gender = document.querySelector('input[name="gender"]:checked')?.value;
     const type = document.querySelector('input[name="type"]:checked')?.value;
     const mood = document.getElementById("mood")?.value;
@@ -320,6 +358,7 @@ async function saveToDatabase() {
         name,
         email,
         birthday,
+        user_id: user.id,
         age: calculateAgeFromDate(birthday),
         gender,
         user_type: type,

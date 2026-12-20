@@ -180,8 +180,6 @@ async function autoFillFromEmail(email) {
 async function saveToDatabase() {
     console.log("Submit button clicked!");
 
-    birthday: birthday,
-
     try {
         const gender = document.querySelector(
             'input[name="gender"]:checked'

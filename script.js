@@ -6,6 +6,11 @@ const SUPABASE_KEY = "sb_publishable_d2Hnkk01UXvYxIi3Xw9IUA_vFZ4DKC9";
 
 const moodDB = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+moodDB.auth.getSession().then(({ data, error }) => {
+    console.log("Current session:", data.session);
+    console.log("Auth error:", error);
+});
+
 let lockedEmailRecord = null;
 let lookupPromise = null;
 let lookupPromiseEmail = "";

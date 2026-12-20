@@ -57,25 +57,36 @@ function setSlide2Locked(locked) {
     }
 }
 
+function clearSlide2Selection() {
+    document.querySelectorAll('input[name="gender"], input[name="type"]').forEach((el) => {
+        el.checked = false;
+    });
+
+    const jobSelect = document.getElementById("job");
+    if (jobSelect) jobSelect.selectedIndex = 0;
+
+    const moodSelect = document.getElementById("mood");
+    if (moodSelect) moodSelect.value = "";
+
+    setSlide2Locked(false);
+}
+
 function applySlide2Record(savedUser) {
-    if (!savedUser) {
-        setSlide2Locked(false);
+    // A returning user must already have both saved profile selections.
+    if (!savedUser || !savedUser.gender || !savedUser.user_type) {
+        clearSlide2Selection();
         return false;
     }
 
-    if (savedUser.gender) {
-        const genderRadio = document.querySelector(
-            `input[name="gender"][value="${savedUser.gender}"]`
-        );
-        if (genderRadio) genderRadio.checked = true;
-    }
+    const genderRadio = document.querySelector(
+        `input[name="gender"][value="${savedUser.gender}"]`
+    );
+    const typeRadio = document.querySelector(
+        `input[name="type"][value="${savedUser.user_type}"]`
+    );
 
-    if (savedUser.user_type) {
-        const typeRadio = document.querySelector(
-            `input[name="type"][value="${savedUser.user_type}"]`
-        );
-        if (typeRadio) typeRadio.checked = true;
-    }
+    if (genderRadio) genderRadio.checked = true;
+    if (typeRadio) typeRadio.checked = true;
 
     const jobSelect = document.getElementById("job");
     if (jobSelect) {
@@ -86,8 +97,9 @@ function applySlide2Record(savedUser) {
         }
     }
 
+    // Lock saved profile details. The mood selector stays enabled.
     setSlide2Locked(true);
-    return true;
+    return Boolean(genderRadio && typeRadio);
 }
 
 async function lookupUserByEmail(rawEmail, options = {}) {
@@ -96,11 +108,29 @@ async function lookupUserByEmail(rawEmail, options = {}) {
     const emailCheck = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
     if (!emailCheck.test(email)) {
+        const hadSavedProfile = Boolean(lockedEmailRecord);
         lockedEmailRecord = null;
         lastLookupEmail = "";
+        if (hadSavedProfile) {
+            const nameInput = document.getElementById("nameInput");
+            const dobInput = document.getElementById("birthdayInput");
+            if (nameInput) nameInput.value = "";
+            if (dobInput) dobInput.value = "";
+        }
         setSlide1Locked(false, false);
-        setSlide2Locked(false);
+        clearSlide2Selection();
         return null;
+    }
+
+    // Switching from a previously loaded account clears its old form data.
+    if (lastLookupEmail && lastLookupEmail !== email && lockedEmailRecord) {
+        const nameInput = document.getElementById("nameInput");
+        const dobInput = document.getElementById("birthdayInput");
+        if (nameInput) nameInput.value = "";
+        if (dobInput) dobInput.value = "";
+        lockedEmailRecord = null;
+        setSlide1Locked(false, false);
+        clearSlide2Selection();
     }
 
     if (!forceFresh && lockedEmailRecord && lastLookupEmail === email) {
@@ -126,6 +156,10 @@ async function lookupUserByEmail(rawEmail, options = {}) {
 
         if (error) {
             console.error("Supabase select error:", error);
+            lockedEmailRecord = null;
+            lastLookupEmail = "";
+            setSlide1Locked(false, false);
+            clearSlide2Selection();
             return null;
         }
 
@@ -133,7 +167,7 @@ async function lookupUserByEmail(rawEmail, options = {}) {
             lockedEmailRecord = null;
             lastLookupEmail = email;
             setSlide1Locked(false, false);
-            setSlide2Locked(false);
+            clearSlide2Selection();
             return null;
         }
 
@@ -168,7 +202,7 @@ async function lookupUserByEmail(rawEmail, options = {}) {
         lockedEmailRecord = null;
         lastLookupEmail = "";
         setSlide1Locked(false, false);
-        setSlide2Locked(false);
+        clearSlide2Selection();
         return null;
     }
 }
@@ -188,30 +222,40 @@ async function saveToDatabase() {
     console.log("Submit button clicked!");
 
     try {
-        const gender = document.querySelector(
+        const email = document.getElementById("emailInput").value.trim().toLowerCase();
+        const savedUser = (lockedEmailRecord && lastLookupEmail === email)
+            ? lockedEmailRecord
+            : null;
+
+        const gender = savedUser?.gender || document.querySelector(
             'input[name="gender"]:checked'
         )?.value;
 
-        const type = document.querySelector(
+        const type = savedUser?.user_type || document.querySelector(
             'input[name="type"]:checked'
         )?.value;
 
-        if (!gender || !type) return;
+        const birthday = formatBirthdayForInput(
+            savedUser?.birthday || savedUser?.dob || document.getElementById("birthdayInput").value
+        );
+        const mood = document.getElementById("mood").value;
 
-        const birthday = document.getElementById("birthdayInput").value;
-        if (!birthday) return;
+        if (!email || !gender || !type || !birthday || !mood) {
+            alert("Please complete the required selections, including your mood.");
+            return;
+        }
 
         const userData = {
-            name: document.getElementById("nameInput").value.trim(),
-            email: document.getElementById("emailInput").value.trim().toLowerCase(),
+            name: savedUser?.name || document.getElementById("nameInput").value.trim(),
+            email: email,
             birthday: birthday,
             age: calculateAgeFromDate(birthday),
             gender: gender,
             user_type: type,
             occupation: type === "student"
                 ? "Student"
-                : document.getElementById("job").value,
-            mood: document.getElementById("mood").value
+                : (savedUser?.occupation || document.getElementById("job").value),
+            mood: mood
         };
 
         const { error } = await moodDB
@@ -223,7 +267,7 @@ async function saveToDatabase() {
         showResult();
     } catch (error) {
         console.error("Database error:", error);
-        showResult();
+        alert("Could not save your mood. Please try again.");
     }
 }
 
@@ -240,7 +284,8 @@ async function nextSlide() {
         return;
     }
 
-    const savedUser = await lookupUserByEmail(email);
+    // Fetch the latest saved row when the user clicks Continue.
+    const savedUser = await lookupUserByEmail(email, { forceFresh: true });
 
     const name = nameInput.value.trim();
     const dob = dobInput.value;
@@ -250,23 +295,19 @@ async function nextSlide() {
         return;
     }
 
-    let firstName = name.split(" ")[0];
-    firstName = firstName.charAt(0).toUpperCase() + firstName.slice(1).toLowerCase();
-
     const age = calculateAgeFromDate(dob);
     if (age < 13 || age > 75) {
         alert("Age must be 13 or above and 75 or below");
         return;
     }
 
-    let tyo = "";
-    if (age < 21) tyo = "a teenager";
-    else if (age < 35) tyo = "young";
-    else if (age < 55) tyo = "middle-age";
-    else tyo = "old";
+    let firstName = name.split(" ")[0];
+    firstName = firstName.charAt(0).toUpperCase() + firstName.slice(1).toLowerCase();
 
     document.getElementById("welcomeText").innerText = "Hi " + firstName + " !";
-    document.getElementById("ageText").innerText = "ohh... you are " + tyo + " ( " + age + " years old ! )";
+    document.getElementById("ageText").innerText = "ohh... you are " +
+        (age < 21 ? "a teenager" : age < 35 ? "young" : age < 55 ? "middle-age" : "old") +
+        " ( " + age + " years old ! )";
 
     const savedDob = formatBirthdayForInput(savedUser?.birthday || savedUser?.dob);
     const hasRequiredFields = Boolean(savedUser?.gender && savedUser?.user_type);
@@ -274,19 +315,23 @@ async function nextSlide() {
     const isReturning = Boolean(savedUser && hasRequiredFields && dobMatches);
 
     if (isReturning) {
+        applySlide2Record(savedUser);
         document.getElementById("fillText").innerText =
             "Welcome back " + firstName + "! Your details are locked — just select your Mood.";
     } else {
+        clearSlide2Selection();
         document.getElementById("fillText").innerText =
             "If you want to upgrade, Please fill these blanks " + firstName + "....";
     }
 
+    // Always require a fresh mood selection for this visit.
+    const moodSelect = document.getElementById("mood");
+    if (moodSelect) moodSelect.value = "";
+
     document.getElementById("slide1").classList.remove("active");
     document.getElementById("slide2").classList.add("active");
 
-    if (isReturning) {
-        document.getElementById("mood").focus();
-    }
+    if (isReturning && moodSelect) moodSelect.focus();
 }
 
 window.addEventListener("DOMContentLoaded", () => {

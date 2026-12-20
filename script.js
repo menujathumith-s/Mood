@@ -7,8 +7,14 @@ const SUPABASE_KEY = "sb_publishable_d2Hnkk01UXvYxIi3Xw9IUA_vFZ4DKC9";
 const moodDB = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 moodDB.auth.getSession().then(({ data, error }) => {
-    console.log("Current session:", data.session);
-    console.log("Auth error:", error);
+    console.log("========== AUTH CHECK ==========");
+    console.log("User email:", data.session?.user?.email);
+    console.log("User ID:", data.session?.user?.id);
+    console.log("Session error:", error);
+
+    if (!data.session) {
+        console.error("NO ACTIVE LOGIN SESSION!");
+    }
 });
 
 let lockedEmailRecord = null;
@@ -142,9 +148,15 @@ async function lookupUserByEmail(rawEmail) {
             .limit(1);
 
         if (error) {
-            console.error("Supabase profile lookup failed:", error);
-            throw error;
-        }
+            console.error("SUPABASE ERROR:", {
+            code: error.code,
+            message: error.message,
+            details: error.details,
+            hint: error.hint
+         });
+
+    return null;
+}
 
         // Ignore stale results if the account field has changed while the query was running.
         const currentEmail = String(document.getElementById("emailInput")?.value || "")

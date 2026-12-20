@@ -344,14 +344,6 @@ async function nextSlide() {
             return;
         }
 
-        const authenticatedEmail = normalizeEmail(user.email);
-        if (authenticatedEmail !== email) {
-            alert(
-                "You are signed in as " + authenticatedEmail + ". Click Change account, then sign in with " + email + "."
-            );
-            return;
-        }
-
         currentAuthUser = user;
         setSlide1State(false);
 
@@ -424,11 +416,7 @@ async function saveToDatabase() {
 
         currentAuthUser = user;
 
-        const email = normalizeEmail(document.getElementById("emailInput")?.value);
-        if (normalizeEmail(user.email) !== email) {
-            alert("The signed-in account does not match the email on Slide 1. Please change account and sign in again.");
-            return;
-        }
+        const email = normalizeEmail(user.email || document.getElementById("emailInput")?.value);
 
         const gender = document.querySelector('input[name="gender"]:checked')?.value;
         const type = document.querySelector('input[name="type"]:checked')?.value;
@@ -543,9 +531,6 @@ window.addEventListener("DOMContentLoaded", async () => {
     if (emailInput) {
         emailInput.addEventListener("blur", async () => {
             if (!currentAuthUser) return;
-
-            const typedEmail = normalizeEmail(emailInput.value);
-            if (typedEmail !== normalizeEmail(currentAuthUser.email)) return;
 
             try {
                 await lookupUserById(currentAuthUser);

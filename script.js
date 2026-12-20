@@ -197,6 +197,7 @@ async function saveToDatabase() {
         const userData = {
             name: document.getElementById("nameInput").value.trim(),
             email: document.getElementById("emailInput").value.trim().toLowerCase(),
+            birthday: birthday,
             age: calculateAgeFromDate(birthday),
             gender: gender,
             user_type: type,

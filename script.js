@@ -8,8 +8,8 @@ const SUPABASE_KEY = "sb_publishable_d2Hnkk01UXvYxIi3Xw9IUA_vFZ4DKC9";
 
 const moodDB = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-let currentAuthUser = null;
 let lockedEmailRecord = null;
+let slide2ProfileLocked = false;
 
 // -----------------------------
 // SMALL HELPERS
@@ -53,19 +53,16 @@ function showAuthError(prefix, error) {
     });
 }
 
+// On a returning visit, the name and birthday are filled from Supabase
+// and locked. The email remains editable so the user can switch accounts.
 function setSlide1State(profileLocked = false) {
     const nameInput = document.getElementById("nameInput");
     const emailInput = document.getElementById("emailInput");
     const dobInput = document.getElementById("birthdayInput");
-    const changeButton = document.getElementById("changeAccountBtn");
 
     if (nameInput) nameInput.disabled = profileLocked;
     if (dobInput) dobInput.disabled = profileLocked;
     if (emailInput) emailInput.disabled = false;
-
-    if (changeButton) {
-        changeButton.hidden = true;
-    }
 }
 
 function clearSlide2Profile() {
@@ -77,28 +74,25 @@ function clearSlide2Profile() {
     if (jobSelect) jobSelect.selectedIndex = 0;
 
     const moodSelect = document.getElementById("mood");
-    if (moodSelect) {
-        moodSelect.value = "";
-        if (moodSelect.value !== "") moodSelect.selectedIndex = -1;
-    }
+    if (moodSelect) moodSelect.selectedIndex = -1;
+
+    setSlide2Locked(false);
 }
 
+// Lock gender, type and occupation only. Mood is deliberately never disabled.
 function setSlide2Locked(locked) {
+    slide2ProfileLocked = Boolean(locked);
+
     document.querySelectorAll('input[name="gender"], input[name="type"]').forEach((el) => {
-        el.disabled = locked;
+        el.disabled = slide2ProfileLocked;
     });
 
-    const jobSelect = document.getElementById("job");
-    if (jobSelect) {
-        const selectedType = document.querySelector('input[name="type"]:checked')?.value;
-        jobSelect.disabled = locked || selectedType !== "worker";
-    }
+    toggleJob();
 }
 
 function applySlide2Record(savedUser) {
     if (!savedUser) {
         clearSlide2Profile();
-        setSlide2Locked(false);
         return false;
     }
 
@@ -112,40 +106,40 @@ function applySlide2Record(savedUser) {
         `input[name="type"][value="${savedType}"]`
     );
 
+    // A record without these required fields is not treated as a complete profile.
     if (!genderRadio || !typeRadio) {
         clearSlide2Profile();
-        setSlide2Locked(false);
         return false;
     }
 
     genderRadio.checked = true;
     typeRadio.checked = true;
 
-    const moodSelect = document.getElementById("mood");
-    if (moodSelect) {
-        moodSelect.value = "";
-        if (moodSelect.value !== "") moodSelect.selectedIndex = -1;
-    }
-
     const jobSelect = document.getElementById("job");
     if (jobSelect) {
-        if (savedType === "worker" && savedUser.occupation) {
-            const occupation = String(savedUser.occupation).trim();
+        if (savedType === "worker") {
+            const occupation = String(savedUser.occupation || "").trim();
             const matchingOption = Array.from(jobSelect.options).find((option) =>
                 option.value.trim() === occupation || option.text.trim() === occupation
             );
-            if (matchingOption) jobSelect.value = matchingOption.value;
-        } else if (savedType === "student") {
+
+            // Fall back to the first option if an old occupation is no longer listed.
+            jobSelect.selectedIndex = matchingOption ? matchingOption.index : 0;
+        } else {
             jobSelect.selectedIndex = 0;
         }
     }
+
+    // Never reuse an old mood: every visit must choose a new one.
+    const moodSelect = document.getElementById("mood");
+    if (moodSelect) moodSelect.selectedIndex = -1;
 
     setSlide2Locked(true);
     return true;
 }
 
 // -----------------------------
-// OPTIONAL PROFILE LOOKUP BY EMAIL
+// LOOK UP A PROFILE USING THE EMAIL
 // -----------------------------
 async function lookupUserByEmail(email) {
     const normalized = normalizeEmail(email);
@@ -153,14 +147,16 @@ async function lookupUserByEmail(email) {
 
     const { data, error } = await moodDB
         .from("mood_submissions")
-        .select("id, user_id, name, email, birthday, dob, age, gender, user_type, occupation, mood")
-        .eq("email", normalized)
+        .select("id, name, email, birthday, age, gender, user_type, occupation, mood")
+        .ilike("email", normalized)
         .order("id", { ascending: false })
         .limit(1);
 
+    // Do not treat a failed database read as a new user. That could let the
+    // person submit a second, conflicting profile while the lookup is broken.
     if (error) {
         showAuthError("SUPABASE PROFILE READ FAILED:", error);
-        return null;
+        throw error;
     }
 
     if (!data || data.length === 0) {
@@ -168,22 +164,15 @@ async function lookupUserByEmail(email) {
         return null;
     }
 
-    const rawRecord = data[0];
+    const row = data[0];
     const savedUser = {
-        ...rawRecord,
-        gender: String(rawRecord.gender || "").trim().toLowerCase(),
-        user_type: String(rawRecord.user_type || "").trim().toLowerCase()
+        ...row,
+        email: normalizeEmail(row.email),
+        gender: String(row.gender || "").trim().toLowerCase(),
+        user_type: String(row.user_type || "").trim().toLowerCase()
     };
 
     lockedEmailRecord = savedUser;
-
-    const nameInput = document.getElementById("nameInput");
-    const dobInput = document.getElementById("birthdayInput");
-    const formattedDob = formatBirthdayForInput(savedUser.birthday || savedUser.dob);
-
-    if (nameInput && !nameInput.value.trim()) nameInput.value = savedUser.name || "";
-    if (dobInput && !dobInput.value) dobInput.value = formattedDob;
-
     return savedUser;
 }
 
@@ -191,9 +180,7 @@ async function lookupUserByEmail(email) {
 // CHANGE ACCOUNT / RESET FORM
 // -----------------------------
 async function changeAccount() {
-    currentAuthUser = null;
     lockedEmailRecord = null;
-    localStorage.removeItem("mood_pending_email");
 
     const nameInput = document.getElementById("nameInput");
     const emailInput = document.getElementById("emailInput");
@@ -205,7 +192,6 @@ async function changeAccount() {
 
     setSlide1State(false);
     clearSlide2Profile();
-    setSlide2Locked(false);
 
     document.getElementById("slide2")?.classList.remove("active");
     document.getElementById("slide3")?.classList.remove("active");
@@ -228,6 +214,43 @@ async function nextSlide() {
     if (!email || !emailCheck.test(email)) {
         alert("Please enter a valid email address.");
         return;
+    }
+
+    let savedUser;
+    try {
+        // Look up the email BEFORE requiring name and birthday.
+        // Returning users therefore only need to enter their email.
+        savedUser = await lookupUserByEmail(email);
+    } catch (error) {
+        alert(
+            "I couldn't check your saved profile. Please check your Supabase SELECT permissions and try again.\n\n" +
+            (error?.message || "Unknown database error")
+        );
+        return;
+    }
+
+    let isReturning = false;
+
+    if (savedUser) {
+        const savedBirthday = formatBirthdayForInput(savedUser.birthday);
+
+        // Replace any text currently in the fields with the saved profile.
+        if (nameInput) nameInput.value = savedUser.name || "";
+        if (dobInput) dobInput.value = savedBirthday;
+
+        isReturning = applySlide2Record(savedUser);
+
+        if (isReturning) {
+            setSlide1State(true);
+        } else {
+            // The database row is incomplete, so allow the person to complete it.
+            setSlide1State(false);
+        }
+    } else {
+        // New email: do not keep another person's previous form selections.
+        lockedEmailRecord = null;
+        setSlide1State(false);
+        clearSlide2Profile();
     }
 
     const name = String(nameInput?.value || "").trim();
@@ -257,16 +280,12 @@ async function nextSlide() {
     document.getElementById("ageText").innerText =
         "ohh... you are " + ageDescription + " ( " + age + " years old ! )";
 
-    const savedUser = await lookupUserByEmail(email);
-    const isReturning = Boolean(savedUser && applySlide2Record(savedUser));
-
     if (!isReturning) {
-        setSlide2Locked(false);
         document.getElementById("fillText").innerText =
             "If you want to upgrade, Please fill these blanks " + firstName + "....";
     } else {
         document.getElementById("fillText").innerText =
-            "Welcome back " + firstName + "! Your details are loaded — just select your Mood.";
+            "Welcome back " + firstName + "! Your saved details are locked — just select your Mood.";
     }
 
     document.getElementById("slide1").classList.remove("active");
@@ -281,12 +300,36 @@ async function nextSlide() {
 async function saveToDatabase() {
     try {
         const email = normalizeEmail(document.getElementById("emailInput")?.value);
-        const gender = document.querySelector('input[name="gender"]:checked')?.value;
-        const type = document.querySelector('input[name="type"]:checked')?.value;
         const mood = document.getElementById("mood")?.value;
-        const birthday = document.getElementById("birthdayInput")?.value;
-        const name = String(document.getElementById("nameInput")?.value || "").trim();
+        const isReturning = Boolean(
+            lockedEmailRecord && normalizeEmail(lockedEmailRecord.email) === email && slide2ProfileLocked
+        );
 
+        // Disabled radio/select controls still retain their selected values.
+        // For returning users, use the saved record as the source of truth.
+        const gender = isReturning
+            ? lockedEmailRecord.gender
+            : document.querySelector('input[name="gender"]:checked')?.value;
+        const type = isReturning
+            ? lockedEmailRecord.user_type
+            : document.querySelector('input[name="type"]:checked')?.value;
+
+        const name = isReturning
+            ? String(lockedEmailRecord.name || "").trim()
+            : String(document.getElementById("nameInput")?.value || "").trim();
+        const birthday = isReturning
+            ? formatBirthdayForInput(lockedEmailRecord.birthday)
+            : String(document.getElementById("birthdayInput")?.value || "");
+
+        const jobSelect = document.getElementById("job");
+        const occupation = isReturning
+            ? String(lockedEmailRecord.occupation || "Student")
+            : (type === "student" ? "Student" : String(jobSelect?.value || ""));
+
+        if (!email) {
+            alert("Please enter a valid email address on Slide 1.");
+            return;
+        }
         if (!gender || !type) {
             alert("Please select your gender and type.");
             return;
@@ -295,27 +338,30 @@ async function saveToDatabase() {
             alert("Please select your mood.");
             return;
         }
-        if (!name || !email || !birthday) {
+        if (!name || !birthday) {
             alert("Your profile details are incomplete. Please check Slide 1.");
+            return;
+        }
+        if (type === "worker" && !occupation) {
+            alert("Please select your occupation.");
             return;
         }
 
         const userData = {
-            user_id: currentAuthUser?.id || null,
             name,
             email,
             birthday,
             age: calculateAgeFromDate(birthday),
             gender,
             user_type: type,
-            occupation: type === "student"
-                ? "Student"
-                : document.getElementById("job").value,
+            occupation,
             mood
         };
 
         console.log("DATABASE PAYLOAD:", userData);
 
+        // One row is stored for each mood submission. The newest row is used
+        // next time to reload the saved profile fields.
         const { error } = await moodDB
             .from("mood_submissions")
             .insert([userData]);
@@ -336,7 +382,7 @@ async function saveToDatabase() {
 // -----------------------------
 // PAGE STARTUP
 // -----------------------------
-window.addEventListener("DOMContentLoaded", async () => {
+window.addEventListener("DOMContentLoaded", () => {
     const video = document.getElementById("bv");
     if (video) {
         const startVideo = () => {
@@ -353,13 +399,32 @@ window.addEventListener("DOMContentLoaded", async () => {
     if (emailInput && pendingEmail) emailInput.value = pendingEmail;
 
     setSlide1State(false);
-    toggleJob();
+    clearSlide2Profile();
+
+    // If a returning user changes the email, unlock and clear the old profile.
+    emailInput?.addEventListener("input", () => {
+        const typedEmail = normalizeEmail(emailInput.value);
+        if (lockedEmailRecord && typedEmail !== normalizeEmail(lockedEmailRecord.email)) {
+            lockedEmailRecord = null;
+
+            const nameInput = document.getElementById("nameInput");
+            const dobInput = document.getElementById("birthdayInput");
+            if (nameInput) nameInput.value = "";
+            if (dobInput) dobInput.value = "";
+
+            setSlide1State(false);
+            clearSlide2Profile();
+        }
+    });
 });
 
 function toggleJob() {
     const job = document.getElementById("job");
     const type = document.querySelector('input[name="type"]:checked')?.value;
-    if (job) job.disabled = type !== "worker";
+
+    if (job) {
+        job.disabled = slide2ProfileLocked || type !== "worker";
+    }
 }
 
 function showResult() {

@@ -145,31 +145,29 @@ async function lookupUserByEmail(email) {
     const normalized = normalizeEmail(email);
     if (!normalized) return null;
 
-    const { data, error } = await moodDB
-        .from("mood_submissions")
-        .select("id, name, email, birthday, age, gender, user_type, occupation, mood")
-        .ilike("email", normalized)
-        .order("id", { ascending: false })
-        .limit(1);
+    // Call a database function that compares the email exactly after trimming
+    // and converting it to lowercase. This avoids a public table-wide SELECT.
+    const { data, error } = await moodDB.rpc("lookup_mood_profile_by_email", {
+        lookup_email: normalized
+    });
 
-    // Do not treat a failed database read as a new user. That could let the
-    // person submit a second, conflicting profile while the lookup is broken.
+    // Do not treat a failed database read as a new user.
     if (error) {
-        showAuthError("SUPABASE PROFILE READ FAILED:", error);
+        showAuthError("SUPABASE PROFILE LOOKUP FAILED:", error);
         throw error;
     }
 
-    if (!data || data.length === 0) {
+    if (!data) {
         lockedEmailRecord = null;
         return null;
     }
 
-    const row = data[0];
     const savedUser = {
-        ...row,
-        email: normalizeEmail(row.email),
-        gender: String(row.gender || "").trim().toLowerCase(),
-        user_type: String(row.user_type || "").trim().toLowerCase()
+        ...data,
+        email: normalized,
+        birthday: formatBirthdayForInput(data.birthday),
+        gender: String(data.gender || "").trim().toLowerCase(),
+        user_type: String(data.user_type || "").trim().toLowerCase()
     };
 
     lockedEmailRecord = savedUser;

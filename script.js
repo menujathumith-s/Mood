@@ -465,7 +465,7 @@ function showResult() {
         } else {
             suggestion = "Get comfort from close friends or someone u trust 🙏";
             bg = "https://images.unsplash.com/photo-1635777201262-dc3ee94989fe";
-            const sound = document.getElementById("slidesaw");
+            const sound = document.getElementById("slidesa");
             if (sound) { sound.currentTime = 0; sound.volume = 0.5; sound.play(); }
         }
     } else if (mood === "Angry😡") {

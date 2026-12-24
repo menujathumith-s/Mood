@@ -579,7 +579,7 @@ function sendEmail(suggestion) {
 
     emailjs.send("service_eigjzqs", "template_nr2m2nb", {
         to_email: email,
-        from_name: "Mo0d😎",
+        from_name: "Mo0d | Smart Mood App",
         message: message,
         name: name
     }).catch((error) => {
